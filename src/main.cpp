@@ -14,7 +14,7 @@ const char *HOST = "192.168.1.54";
 int PORT = 8010;
 
 Preferences preferences;
-Automata automata("LiFePO4 816WH", "SENSOR|BATTERY", HOST, PORT, HOST, 1883);
+Automata automata("LiFePO4 816WH", "SENSOR|BATTERY");
 JsonDocument doc;
 Adafruit_AHTX0 aht;
 Adafruit_INA219 ina219_a(0x40);
@@ -114,8 +114,24 @@ void setup()
   {
     Serial.println("Found AHT20");
   }
-  automata.begin();
-  automata.useMQTT();
+ BrokerProfile secondary{
+      .apiHost = "automata1.subhamgupta.in",
+      .apiPort = 443,
+      .apiHttps = true,
+      .mqttHost = "mqtt1.subhamgupta.in",
+      .mqttPort = 443,
+      .mqttWS = true};
+
+  BrokerProfile primary{
+      .apiHost = "192.168.1.54",
+      .apiPort = 8010,
+      .apiHttps = false,
+      .mqttHost = "192.168.1.54",
+      .mqttPort = 1883,
+      .mqttWS = false};
+  automata.setPrimary(primary);
+  automata.setSecondary(secondary);
+ 
   getData();
 
   // automata.addAttribute("C1", "V1", "V", "DATA|AUX");
@@ -147,7 +163,8 @@ void setup()
   automata.addAttribute("relayStatus", "Relay", "", "DATA|MAIN");
   automata.addAttribute("sensorInfo", "Sensors", "Current, Volt, Temp, Humidity", "DATA|INFO");
 
-  automata.registerDevice();
+  // automata.registerDevice();
+   automata.begin();
   automata.onActionReceived(action);
   automata.delayedUpdate(sendData);
 
@@ -281,7 +298,8 @@ void loop()
     start = millis();
   }
 
-  if(abs(c2_pow) > 10 && channel1 == false){
+  if (abs(c2_pow) > 10 && channel1 == false)
+  {
     digitalWrite(RELAY_PIN, HIGH);
     delay(400);
     digitalWrite(RELAY_PIN, LOW);
